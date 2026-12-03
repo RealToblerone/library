@@ -3,846 +3,92 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Library — Universal Portal</title>
+<title>Library</title>
 <style>
-  :root{
-    --bg:#050508; --panel:#0f111a; --panel2:#151826; --border:#23273b;
-    --text:#e8eaef; --muted:#8a8fa5; --accent:#7c5cff; --accent2:#00d4ff;
-    --ok:#22d37a; --fail:#ff4d5e; --blocked:#ff9f43; --pending:#ffd93d;
-    --shadow:0 12px 48px rgba(0,0,0,.5);
-    --save:#7c5cff; --game:#00d4ff; --proxy:#ff6b6b; --tool:#a855f7;
-  }
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0}
-  body{
-    font-family:"Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,sans-serif;
-    background:
-      radial-gradient(1400px 700px at 15% -10%, rgba(124,92,255,.14), transparent 60%),
-      radial-gradient(1100px 600px at 85% 0%, rgba(0,212,255,.10), transparent 55%),
-      linear-gradient(180deg,#050508,#0a0b12);
-    color:var(--text); min-height:100vh; padding:24px 20px 100px; max-width:1400px; margin:0 auto;
-    overflow-x:hidden;
-  }
-  a{color:var(--accent2);text-decoration:none} a:hover{text-decoration:underline}
-
-  #lockOverlay{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center}
-  #lockOverlay.hidden{display:none}
-  .lockCard{text-align:center;padding:48px 32px;background:var(--panel);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);width:100%;max-width:420px}
-  .lockCard h2{margin:0 0 8px;color:#fff;font-size:22px;letter-spacing:.5px}
-  .lockCard p{color:var(--muted);font-size:13px;margin-bottom:26px}
-  .lockCard input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px;text-align:center;letter-spacing:2px;margin-bottom:20px}
-  .lockCard input:focus{outline:2px solid var(--accent);border-color:transparent}
-  .lockCard .err{color:var(--fail);font-size:12px;margin-bottom:16px;display:none;min-height:16px}
-  .lockCard button{width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#5b3fd6);color:#fff;font-weight:700;font-size:15px;cursor:pointer;transition:transform .1s}
-  .lockCard button:hover{transform:translateY(-1px)}
-  .lockCard button:active{transform:scale(.98)}
-
-  header{margin-bottom:24px}
-  h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px;background:linear-gradient(90deg,#fff,#b7a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{color:var(--muted);font-size:14px}
-  .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(124,92,255,.15);color:#cabfff;border:1px solid rgba(124,92,255,.35);margin-left:8px}
-
-  .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
-  .search{flex:1;min-width:220px;padding:11px 16px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:14px}
-  .search:focus{outline:2px solid var(--accent);border-color:transparent}
-  .chip{padding:7px 14px;border-radius:20px;cursor:pointer;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:13px;font-weight:600;user-select:none;transition:all .15s}
-  .chip:hover{color:var(--text);border-color:#353a52}
-  .chip.active{background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 0 20px rgba(124,92,255,.4)}
-  .chip .c{opacity:.7;font-weight:500;margin-left:6px}
-
-  .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-  .stat{flex:1;min-width:110px;padding:14px 16px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
-  .stat .n{font-size:20px;font-weight:800;display:block;line-height:1.1}
-  .stat .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
-  .stat.ok .n{color:var(--ok)} .stat.fail .n{color:var(--fail)}
-  .stat.savegame .n{color:var(--save)} .stat.game .n{color:var(--game)}
-  .stat.proxy .n{color:var(--proxy)} .stat.tool .n{color:var(--tool)}
-
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;position:relative;overflow:hidden;transition:all .2s;cursor:pointer}
-  .card:hover{border-color:#353a52;transform:translateY(-2px);box-shadow:var(--shadow)}
-  .card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px}
-  .card.mugen::before{background:linear-gradient(90,#7c5cff,#00d4ff)}
-  .card.bcdn::before{background:linear-gradient(90,#00d4ff,#00ffd4)}
-  .card.github-pages::before{background:linear-gradient(90,#ff6b6b,#ffd93d)}
-  .card.vercel::before{background:linear-gradient(90,#000,#fff)}
-  .card.render::before{background:linear-gradient(90,#ff6b6b,#000)}
-  .card.bookmarklet::before{background:linear-gradient(90,#a855f7,#ec4899)}
-  .card.other::before{background:linear-gradient(90,#8a8fa5,#4b5563)}
-  .card.google-sites::before{background:linear-gradient(90,#4285f4,#db4437)}
-  .card.shortlink::before{background:linear-gradient(90,#0ea5e9,#3b82f6)}
-  .card.savegame::after{content:"🎮 Save";position:absolute;top:10px;right:10px;font-size:10px;background:rgba(124,92,255,.2);color:#cabfff;padding:2px 6px;border-radius:6px;border:1px solid rgba(124,92,255,.4)}
-  .card.game::after{content:"🎲 Game";position:absolute;top:10px;right:10px;font-size:10px;background:rgba(0,212,255,.2);color:#7fe7ff;padding:2px 6px;border-radius:6px;border:1px solid rgba(0,212,255,.4)}
-  .card.proxy::after{content:"🛠 Proxy";position:absolute;top:10px;right:10px;font-size:10px;background:rgba(255,107,107,.2);color:#ffa8a8;padding:2px 6px;border-radius:6px;border:1px solid rgba(255,107,107,.4)}
-  .card.tool::after{content:"💻 Tool";position:absolute;top:10px;right:10px;font-size:10px;background:rgba(168,85,247,.2);color:#d8b4fe;padding:2px 6px;border-radius:6px;border:1px solid rgba(168,85,247,.4)}
-  .card.github::after{content:"💻 Source";position:absolute;top:10px;right:10px;font-size:10px;background:rgba(255,255,255,.1);color:#c9d1d9;padding:2px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.2)}
-  .card h3{margin:0 0 4px;font-size:16px;font-weight:700}
-  .card .host{font-family:ui-monospace,monospace;font-size:11px;color:var(--muted);margin-bottom:6px;word-break:break-all}
-  .card .desc{font-size:12.5px;color:var(--muted);line-height:1.4;margin-bottom:10px}
-  .card .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-  .card .tag{font-size:9px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,.05);color:var(--muted);border:1px solid rgba(255,255,255,.1)}
-  .card .openrow{display:flex;gap:8px}
-  .card .openrow button{flex:1;padding:8px 12px;border-radius:8px;border:none;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s}
-  .card .openrow .go{background:linear-gradient(135deg,var(--accent),#5b3fd6);color:#fff}
-  .card .openrow .go:hover{filter:brightness(1.08)}
-  .card .openrow .test{background:var(--panel2);border:1px solid var(--border);color:var(--text)}
-  .card .openrow .test:hover{border-color:var(--accent2);color:var(--accent2)}
-
-  .empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted)}
-
-  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(120px);background:#151826;border:1px solid var(--border);color:var(--text);padding:12px 22px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:var(--shadow);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:50;max-width:90vw}
-  .toast.show{transform:translateX(-50%) translateY(0)}
-  .toast b{color:var(--accent2)}
-
-  .save-indicator{position:fixed;top:20px;right:20px;background:var(--panel);border:1px solid var(--accent);color:#cabfff;padding:8px 14px;border-radius:8px;font-size:11px;font-weight:700;z-index:40;transform:translateY(-100px);transition:transform .3s}
-  .save-indicator.visible{transform:translateY(0)}
-  .save-indicator .dot{display:inline-block;width:7px;height:7px;background:var(--ok);border-radius:50%;margin-right:6px;animation:pulse 2s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-
-  .hint{font-size:11px;color:#565b74;margin-top:20px;font-family:ui-monospace,monospace;line-height:1.7}
-  .hint kbd{background:#1a1d2b;border:1px solid #2a2e42;padding:2px 6px;border-radius:4px;color:var(--accent2)}
-  @media(max-width:640px){.chip{font-size:11px;padding:6px 10px} .card .openrow button{font-size:11px}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui;background:#050508;color:#e8eaef;min-height:100vh;padding:20px;max-width:1200px;margin:0 auto}
+#lockOverlay{position:fixed;inset:0;z-index:100;background:#050508;display:flex;align-items:center;justify-content:center}
+#lockOverlay.hidden{display:none}
+.lockCard{background:#0f111a;border:1px solid #23273b;border-radius:16px;padding:40px;max-width:400px;width:100%;text-align:center}
+.lockCard h2{margin:0 0 8px;color:#fff}
+.lockCard p{color:#8a8fa5;margin-bottom:24px}
+.lockCard input{width:100%;padding:14px 16px;border-radius:8px;border:1px solid #23273b;background:#151826;color:#e8eaef;font-size:16px;text-align:center;letter-spacing:2px;margin-bottom:16px}
+.lockCard input:focus{outline:2px solid #7c5cff;border-color:transparent}
+.lockCard .err{color:#ff4d5e;font-size:13px;margin-bottom:12px;min-height:18px;display:block}
+.lockCard button{width:100%;padding:14px;border-radius:8px;border:none;background:linear-gradient(135deg,#7c5cff,#5b3fd6);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
+header{margin-bottom:24px}h1{font-size:28px;margin:0;background:linear-gradient(90deg,#fff,#b7a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.search{flex:1;min-width:200px;padding:10px 14px;border-radius:8px;border:1px solid #23273b;background:#0f111a;color:#e8eaef}
+.chip{padding:6px 12px;border-radius:20px;cursor:pointer;border:1px solid #23273b;background:#0f111a;color:#8a8fa5;font-size:12px;font-weight:600}
+.chip.active{background:#7c5cff;border-color:transparent;color:#fff}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.stat{flex:1;min-width:100px;padding:12px;background:#0f111a;border:1px solid #23273b;border-radius:10px}
+.stat .n{font-size:18px;font-weight:800}.stat .l{font-size:9px;color:#8a8fa5;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:#0f111a;border:1px solid #23273b;border-radius:12px;padding:14px;transition:all .2s}
+.card:hover{border-color:#353a52;transform:translateY(-2px);box-shadow:0 12px 48px rgba(0,0,0,.5)}
+.card::before{content:"";display:block;height:3px;border-radius:12px 12px 0 0;margin:-14px -14px 14px}
+.card.mugen::before{background:linear-gradient(90,#7c5cff,#00d4ff)}
+.card.bcdn::before{background:linear-gradient(90,#00d4ff,#00ffd4)}
+.card.github-pages::before{background:linear-gradient(90,#ff6b6b,#ffd93d)}
+.card.vercel::before{background:linear-gradient(90,#000,#fff)}
+.card.render::before{background:linear-gradient(90,#ff6b6b,#000)}
+.card.bookmarklet::before{background:linear-gradient(90,#a855f7,#ec4899)}
+.card.other::before{background:linear-gradient(90,#8a8fa5,#4b5563)}
+.card.google-sites::before{background:linear-gradient(90,#4285f4,#db4437)}
+.card.shortlink::before{background:linear-gradient(90,#0ea5e9,#3b82f6)}
+.card h3{margin:0 0 4px;font-size:15px}
+.card .host{font-family:monospace;font-size:10px;color:#8a8fa5;margin-bottom:6px;word-break:break-all}
+.card .desc{font-size:12px;color:#8a8fa5;margin-bottom:8px}
+.card .tags{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.card .tag{font-size:8px;padding:2px 6px;border-radius:8px;background:#1a1d2b;color:#8a8fa5;border:1px solid #2a2e42}
+.card .status{font-size:10px;color:#8a8fa5;margin-bottom:8px}
+.card .ok{color:#22d37a}.card .fail{color:#ff4d5e}.card .blocked{color:#ff9f43}
+.card .openrow{display:flex;gap:6px}
+.card .openrow button{flex:1;padding:8px;border-radius:6px;border:none;font-size:11px;font-weight:700;cursor:pointer}
+.card .openrow .go{background:linear-gradient(135deg,#7c5cff,#5b3fd6);color:#fff}
+.card .openrow .test{background:#151826;border:1px solid #23273b;color:#e8eaef}
+.hint{font-size:10px;color:#565b74;margin-top:20px;font-family:monospace}
+.hint kbd{background:#1a1d2b;border:1px solid #2a2e42;padding:2px 6px;border-radius:4px;color:#00d4ff}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(100px);background:#151826;border:1px solid #23273b;color:#e8eaef;padding:10px 18px;border-radius:10px;font-size:12px;font-weight:600;box-shadow:0 12px 48px rgba(0,0,0,.5);transition:transform .3s;z-index:50}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.save-indicator{position:fixed;top:16px;right:16px;background:#0f111a;border:1px solid #7c5cff;color:#cabfff;padding:6px 12px;border-radius:6px;font-size:10px;font-weight:700;z-index:40;transform:translateY(-100px);transition:transform .3s}
+.save-indicator.visible{transform:translateY(0)}
 </style>
 </head>
 <body>
 
-  <div id="lockOverlay">
-    <div class="lockCard">
-      <h2>Library Access</h2>
-      <p>Enter the portal code to continue</p>
-      <div class="err" id="lockErr"></div>
-      <input type="password" id="lockInput" placeholder="••••••" autocomplete="off">
-      <button id="lockBtn">Enter</button>
-    </div>
+<div id="lockOverlay">
+  <div class="lockCard">
+    <h2>Library Access</h2>
+    <p>Enter the portal code</p>
+    <div class="err" id="lockErr"></div>
+    <input type="password" id="lockInput" placeholder="••••••" autocomplete="off">
+    <button id="lockBtn">Enter</button>
   </div>
+</div>
 
-  <header style="display:none" id="mainHeader">
-    <h1>Library <span class="badge" id="topCount">0 sites</span></h1>
-    <p class="sub">Universal portal — games, proxies, tools &amp; mirrors. Save-game sync enabled.</p>
-  </header>
+<header style="display:none" id="mainHeader">
+  <h1>Library</h1>
+</header>
 
-  <div class="filters" id="filters" style="display:none">
-    <input class="search" id="search" placeholder="Search sites, hosts, categories…">
-    <div class="chip active" data-cat="all">All <span class="c" id="chipAll">0</span></div>
-  </div>
+<div class="filters" id="filters" style="display:none">
+  <input class="search" id="search" placeholder="Search...">
+  <div class="chip active" data-cat="all">All</div>
+</div>
 
-  <div class="stats" id="stats" style="display:none"></div>
+<div class="stats" id="stats" style="display:none"></div>
 
-  <div class="grid" id="grid"></div>
-  <div class="empty" id="empty" style="display:none">No matching sites.</div>
+<div class="grid" id="grid"></div>
 
-  <div class="hint" id="hint" style="display:none">
-    <kbd>Space</kbd> Open random &nbsp; <kbd>/</kbd> Search &nbsp; <kbd>S</kbd> Save state &nbsp; <kbd>L</kbd> Load state
-  </div>
+<div class="hint" id="hint" style="display:none">
+  <kbd>Space</kbd> Random &nbsp; <kbd>/</kbd> Search &nbsp; <kbd>S</kbd> Save &nbsp; <kbd>L</kbd> Load
+</div>
 
-  <div class="toast" id="toast"></div>
-  <div class="save-indicator" id="saveIndicator"><span class="dot"></span>Saved</div>
+<div class="toast" id="toast"></div>
+<div class="save-indicator" id="saveIndicator">Saved</div>
 
 <script>
-const ENTRIES = [
-  {
-    "url": "https://ltorl.github.io/openify-music/",
-    "label": "Openify Music",
-    "desc": "Music streaming frontend",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://iordbeerus.github.io/Umbreon-s-Unblocker/",
-    "label": "Umbreon Unblocker",
-    "desc": "Proxy/unblocker",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://github.com/ltorl/openify-music",
-    "label": "Openify Music (GitHub)",
-    "desc": "Source code",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://realtoblerone.github.io/mugen-links/",
-    "label": "Mugen Links",
-    "desc": "Link tester for Mugen mirrors",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://ltorl.github.io/knoiren-browser/",
-    "label": "Knoiren Browser",
-    "desc": "In-browser browser/proxy",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://github.com/kimpky/Unblocked-VPN",
-    "label": "Unblocked VPN (GitHub)",
-    "desc": "VPN/proxy project",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://unblokker.github.io/unblock/",
-    "label": "Unblokker",
-    "desc": "Proxy with login (a@gmail.com/aaaaaa)",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://mesotracker.github.io/MesoW3b/",
-    "label": "MesoW3b",
-    "desc": "Proxy/browser",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://3kh0.github.io/ext-remover/",
-    "label": "3kh0 Ext Remover",
-    "desc": "Extension remover tool",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://unblocked-finder143.github.io/Unblocked-Finder/",
-    "label": "Unblocked Finder",
-    "desc": "Game finder (pass: Unblocked143!!)",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://noahsamazingtutoringhelp.github.io/Noahs-Calculus-Tutor/",
-    "label": "Noah's Calculus Tutor",
-    "desc": "Educational tool",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://theexpie.github.io/Osama/",
-    "label": "Osama",
-    "desc": "Game/proxy hub",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://tflanigan-bit.github.io/unblock-your-heart-for-me/",
-    "label": "Unblock Your Heart",
-    "desc": "Proxy/game hub",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://github.com/ZarpVPN/Zarp",
-    "label": "ZarpVPN (GitHub)",
-    "desc": "VPN project",
-    "category": "github-pages"
-  },
-  {
-    "url": "https://umbreonsite.vercel.app/",
-    "label": "Umbreon Site",
-    "desc": "Proxy/game hub",
-    "category": "vercel"
-  },
-  {
-    "url": "https://tinu.be/dbgn",
-    "label": "tinu.be shortlink",
-    "desc": "Redirect/shortlink",
-    "category": "shortlink"
-  },
-  {
-    "url": "javascript:(function(){var url=\"https://492.primebuildings.bg\";var win=window.open();win.document.body.style.margin=\"0\";win.document.body.style.height=\"100vh\";var iframe=win.document.createElement(\"iframe\");iframe.style.border=\"none\";iframe.style.width=\"100%\";iframe.style.height=\"100%\";iframe.style.margin=\"0\";iframe.src=url;win.document.body.appendChild(iframe);})();",
-    "label": "PrimeBuildings Bookmarklet",
-    "desc": "Bookmarklet iframe loader",
-    "category": "bookmarklet"
-  },
-  {
-    "url": "javascript:(function(){['', '-ms-', '-webkit-', '-o-', '-moz-'].map(function(prefix){Array.prototype.slice.call(document.querySelectorAll('div,p,span,img,a,body')).map(function(el){el.style[prefix + 'transform'] = 'rotate(' + (Math.floor(Math.random() * 3) - 1) + 'deg)';});});}())",
-    "label": "Chaos Bookmarklet",
-    "desc": "Visual glitch bookmarklet",
-    "category": "bookmarklet"
-  },
-  {
-    "url": "https://492.primebuildings.bg/",
-    "label": "PrimeBuildings",
-    "desc": "Game/proxy site",
-    "category": "other"
-  },
-  {
-    "url": "https://tflix.stream/",
-    "label": "Tflix",
-    "desc": "Streaming site",
-    "category": "other"
-  },
-  {
-    "url": "https://flamed.onrender.com/",
-    "label": "Flamed",
-    "desc": "Render-hosted proxy/game",
-    "category": "render"
-  },
-  {
-    "url": "https://sites.google.com/view/pearsite1/home",
-    "label": "Pear Site",
-    "desc": "Google Sites hub",
-    "category": "google-sites"
-  },
-  {
-    "url": "https://subaruclass.s3.amazonaws.com/index.html",
-    "label": "Subaru Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://echidnaclass.s3.amazonaws.com/index.html",
-    "label": "Echidna Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://petraclass.s3.amazonaws.com/index.html",
-    "label": "Petra Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://cruschclass.s3.amazonaws.com/index.html",
-    "label": "Crusch Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://garfielclass.s3.amazonaws.com/index.html",
-    "label": "Garfiel Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://anastasiaclass.s3.amazonaws.com/index.html",
-    "label": "Anastasia Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://fredericaclass.s3.amazonaws.com/index.html",
-    "label": "Frederica Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://wilhelmclass.s3.amazonaws.com/index.html",
-    "label": "Wilhelm Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://priscillaclass.s3.amazonaws.com/index.html",
-    "label": "Priscilla Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://juliusclass.s3.amazonaws.com/index.html",
-    "label": "Julius Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://emiliaclass.s3.amazonaws.com/index.html",
-    "label": "Emilia Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://remclass.s3.amazonaws.com/index.html",
-    "label": "Rem Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://beatriceclass.s3.amazonaws.com/index.html",
-    "label": "Beatrice Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://reinhardclass.s3.amazonaws.com/index.html",
-    "label": "Reinhard Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://roswaalclass.s3.amazonaws.com/index.html",
-    "label": "Roswaal Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://meiliclass.s3.amazonaws.com/index.html",
-    "label": "Meili Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://satellaclass.s3.amazonaws.com/index.html",
-    "label": "Satella Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://minervaclass.s3.amazonaws.com/index.html",
-    "label": "Minerva Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://typhonclass.s3.amazonaws.com/index.html",
-    "label": "Typhon Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://daphneclass.s3.amazonaws.com/index.html",
-    "label": "Daphne Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://sekhmetclass.s3.amazonaws.com/index.html",
-    "label": "Sekhmet Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://theresiaclass.s3.amazonaws.com/index.html",
-    "label": "Theresia Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://flugelclass.s3.amazonaws.com/index.html",
-    "label": "Flugel Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://volcanicaclass.s3.amazonaws.com/index.html",
-    "label": "Volcanica Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://aldebaranclass.s3.amazonaws.com/index.html",
-    "label": "Aldebaran Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://halibelclass.s3.amazonaws.com/index.html",
-    "label": "Halibel Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://clindclass.s3.amazonaws.com/index.html",
-    "label": "Clind Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://ricardoclass.s3.amazonaws.com/index.html",
-    "label": "Ricardo Class",
-    "desc": "Mugen mirror - Re:Zero theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://d3q3l5wf7ldohy.cloudfront.net/",
-    "label": "CloudFront #1",
-    "desc": "Mugen mirror - CloudFront",
-    "category": "mugen"
-  },
-  {
-    "url": "https://d2xrh68ud4bb3q.cloudfront.net/",
-    "label": "CloudFront #2",
-    "desc": "Mugen mirror - CloudFront",
-    "category": "mugen"
-  },
-  {
-    "url": "https://d269xpq1fibjxx.cloudfront.net/",
-    "label": "CloudFront #3",
-    "desc": "Mugen mirror - CloudFront",
-    "category": "mugen"
-  },
-  {
-    "url": "https://d2ktw7ip1fxgj1.cloudfront.net/",
-    "label": "CloudFront #4",
-    "desc": "Mugen mirror - CloudFront",
-    "category": "mugen"
-  },
-  {
-    "url": "https://gojoclass.s3.amazonaws.com/index.html",
-    "label": "Gojo Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://yujiclass.s3.amazonaws.com/index.html",
-    "label": "Yuji Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://megumiclass.s3.amazonaws.com/index.html",
-    "label": "Megumi Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://nobaraclass.s3.amazonaws.com/index.html",
-    "label": "Nobara Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://sukunaclass.s3.amazonaws.com/index.html",
-    "label": "Sukuna Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://nanamiclass.s3.amazonaws.com/index.htm",
-    "label": "Nanami Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://tojiclass.s3.amazonaws.com/index.html",
-    "label": "Toji Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://getoclass.s3.amazonaws.com/index.html",
-    "label": "Geto Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://yutaclass.s3.amazonaws.com/index.html",
-    "label": "Yuta Class",
-    "desc": "Mugen mirror - JJK theme",
-    "category": "mugen"
-  },
-  {
-    "url": "https://urbanpass.b-cdn.net/#home",
-    "label": "Urban Pass",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://camproom.b-cdn.net/#home",
-    "label": "Camp Room",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://northeast-prairie.b-cdn.net/#home",
-    "label": "Northeast Prairie",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://meadowzenith.b-cdn.net/#home",
-    "label": "Meadow Zenith",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://alpineportal.b-cdn.net/#home",
-    "label": "Alpine Portal",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://rootline.b-cdn.net/#home",
-    "label": "Rootline",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://north-forge.b-cdn.net/#home",
-    "label": "North Forge",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://stillriver48.b-cdn.net/#home",
-    "label": "Still River 48",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://quarry-line.b-cdn.net/#home",
-    "label": "Quarry Line",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://southwestwillow79.b-cdn.net/#home",
-    "label": "Southwest Willow 79",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://polar-spring.b-cdn.net/",
-    "label": "Polar Spring",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://hillside-cape.b-cdn.net/",
-    "label": "Hillside Cape",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://rosyprairie.b-cdn.net/",
-    "label": "Rosy Prairie",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://ivy-box.b-cdn.net/",
-    "label": "Ivy Box",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://starklotus.b-cdn.net/",
-    "label": "Stark Lotus",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://stone-point.b-cdn.net/",
-    "label": "Stone Point",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://rock-web.b-cdn.net/",
-    "label": "Rock Web",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://high-tree.b-cdn.net/",
-    "label": "High Tree",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://covenet.b-cdn.net/",
-    "label": "Covenet",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://wood-studio.b-cdn.net/",
-    "label": "Wood Studio",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://deeptrail75.b-cdn.net/",
-    "label": "Deep Trail 75",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://falconline.b-cdn.net/",
-    "label": "Falconline",
-    "desc": "b-cdn.net mirror - TESTED WORKING",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://deltastorm.b-cdn.net/",
-    "label": "Delta Storm",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://hillside-bolt.b-cdn.net/",
-    "label": "Hillside Bolt",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://riverside-raven.b-cdn.net/",
-    "label": "Riverside Raven",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://spruce-line.b-cdn.net/",
-    "label": "Spruce Line",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://evenglen.b-cdn.net/",
-    "label": "Even Glen",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://enginestack.b-cdn.net/",
-    "label": "Engine Stack",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://woodland-finch.b-cdn.net/",
-    "label": "Woodland Finch",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://hillside-zenith.b-cdn.net/",
-    "label": "Hillside Zenith",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://campforge.b-cdn.net/",
-    "label": "Camp Forge",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://aethereeris.b-cdn.net/",
-    "label": "Aethereeris",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://horizonweb.b-cdn.net/",
-    "label": "Horizon Web",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://even-vista.b-cdn.net/",
-    "label": "Even Vista",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://east-nexus.b-cdn.net/",
-    "label": "East Nexus",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://tidal-horizon.b-cdn.net/",
-    "label": "Tidal Horizon",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://outervault.b-cdn.net/",
-    "label": "Outer Vault",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://rising-snow.b-cdn.net/",
-    "label": "Rising Snow",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://easthedge.b-cdn.net/",
-    "label": "East Hedge",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://canyonraven.b-cdn.net/",
-    "label": "Canyon Raven",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://canyon-bloom.b-cdn.net/",
-    "label": "Canyon Bloom",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://deltabeam.b-cdn.net/",
-    "label": "Delta Beam",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://gilded-bridge48.b-cdn.net/",
-    "label": "Gilded Bridge 48",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://seaside-star.b-cdn.net/",
-    "label": "Seaside Star",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://quickpond.b-cdn.net/",
-    "label": "Quick Pond",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://northeast-sun.b-cdn.net/",
-    "label": "Northeast Sun",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://highlandtrail.b-cdn.net/",
-    "label": "Highland Trail",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://crow-zone.b-cdn.net/",
-    "label": "Crow Zone",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://midslate.b-cdn.net/",
-    "label": "Mid Slate",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://plain-wave.b-cdn.net/",
-    "label": "Plain Wave",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://smartcanyon.b-cdn.net/",
-    "label": "Smart Canyon",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://amberanchor.b-cdn.net/",
-    "label": "Amber Anchor",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://indigomeadow.b-cdn.net/",
-    "label": "Indigo Meadow",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  },
-  {
-    "url": "https://coastal-ledge.b-cdn.net/",
-    "label": "Coastal Ledge",
-    "desc": "b-cdn.net mirror",
-    "category": "bcdn"
-  }
-];
+const ENTRIES = [{"url":"https://ltorl.github.io/openify-music/","label":"Openify Music","desc":"Music streaming frontend","category":"github-pages"},{"url":"https://iordbeerus.github.io/Umbreon-s-Unblocker/","label":"Umbreon Unblocker","desc":"Proxy/unblocker","category":"github-pages"},{"url":"https://github.com/ltorl/openify-music","label":"Openify Music (GitHub)","desc":"Source code","category":"github-pages"},{"url":"https://realtoblerone.github.io/mugen-links/","label":"Mugen Links","desc":"Link tester for Mugen mirrors","category":"github-pages"},{"url":"https://ltorl.github.io/knoiren-browser/","label":"Knoiren Browser","desc":"In-browser browser/proxy","category":"github-pages"},{"url":"https://github.com/kimpky/Unblocked-VPN","label":"Unblocked VPN (GitHub)","desc":"VPN/proxy project","category":"github-pages"},{"url":"https://unblokker.github.io/unblock/","label":"Unblokker","desc":"Proxy with login (a@gmail.com/aaaaaa)","category":"github-pages"},{"url":"https://mesotracker.github.io/MesoW3b/","label":"MesoW3b","desc":"Proxy/browser","category":"github-pages"},{"url":"https://3kh0.github.io/ext-remover/","label":"3kh0 Ext Remover","desc":"Extension remover tool","category":"github-pages"},{"url":"https://unblocked-finder143.github.io/Unblocked-Finder/","label":"Unblocked Finder","desc":"Game finder (pass: Unblocked143!!)","category":"github-pages"},{"url":"https://noahsamazingtutoringhelp.github.io/Noahs-Calculus-Tutor/","label":"Noah's Calculus Tutor","desc":"Educational tool","category":"github-pages"},{"url":"https://theexpie.github.io/Osama/","label":"Osama","desc":"Game/proxy hub","category":"github-pages"},{"url":"https://tflanigan-bit.github.io/unblock-your-heart-for-me/","label":"Unblock Your Heart","desc":"Proxy/game hub","category":"github-pages"},{"url":"https://github.com/ZarpVPN/Zarp","label":"ZarpVPN (GitHub)","desc":"VPN project","category":"github-pages"},{"url":"https://umbreonsite.vercel.app/","label":"Umbreon Site","desc":"Proxy/game hub","category":"vercel"},{"url":"https://tinu.be/dbgn","label":"tinu.be shortlink","desc":"Redirect/shortlink","category":"shortlink"},{"url":"javascript:(function(){var url=\"https://492.primebuildings.bg\";var win=window.open();win.document.body.style.margin=\"0\";win.document.body.style.height=\"100vh\";var iframe=win.document.createElement(\"iframe\");iframe.style.border=\"none\";iframe.style.width=\"100%\";iframe.style.height=\"100%\";iframe.style.margin=\"0\";iframe.src=url;win.document.body.appendChild(iframe);})();","label":"PrimeBuildings Bookmarklet","desc":"Bookmarklet iframe loader","category":"bookmarklet"},{"url":"javascript:(function(){['', '-ms-', '-webkit-', '-o-', '-moz-'].map(function(prefix){Array.prototype.slice.call(document.querySelectorAll('div,p,span,img,a,body')).map(function(el){el.style[prefix + 'transform'] = 'rotate(' + (Math.floor(Math.random() * 3) - 1) + 'deg)';});});}())","label":"Chaos Bookmarklet","desc":"Visual glitch bookmarklet","category":"bookmarklet"},{"url":"https://492.primebuildings.bg/","label":"PrimeBuildings","desc":"Game/proxy site","category":"other"},{"url":"https://tflix.stream/","label":"Tflix","desc":"Streaming site","category":"other"},{"url":"https://flamed.onrender.com/","label":"Flamed","desc":"Render-hosted proxy/game","category":"render"},{"url":"https://sites.google.com/view/pearsite1/home","label":"Pear Site","desc":"Google Sites hub","category":"google-sites"},{"url":"https://subaruclass.s3.amazonaws.com/index.html","label":"Subaru Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://echidnaclass.s3.amazonaws.com/index.html","label":"Echidna Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://petraclass.s3.amazonaws.com/index.html","label":"Petra Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://cruschclass.s3.amazonaws.com/index.html","label":"Crusch Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://garfielclass.s3.amazonaws.com/index.html","label":"Garfiel Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://anastasiaclass.s3.amazonaws.com/index.html","label":"Anastasia Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://fredericaclass.s3.amazonaws.com/index.html","label":"Frederica Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://wilhelmclass.s3.amazonaws.com/index.html","label":"Wilhelm Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://priscillaclass.s3.amazonaws.com/index.html","label":"Priscilla Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://juliusclass.s3.amazonaws.com/index.html","label":"Julius Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://emiliaclass.s3.amazonaws.com/index.html","label":"Emilia Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://remclass.s3.amazonaws.com/index.html","label":"Rem Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://beatriceclass.s3.amazonaws.com/index.html","label":"Beatrice Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://reinhardclass.s3.amazonaws.com/index.html","label":"Reinhard Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://roswaalclass.s3.amazonaws.com/index.html","label":"Roswaal Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://meiliclass.s3.amazonaws.com/index.html","label":"Meili Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://satellaclass.s3.amazonaws.com/index.html","label":"Satella Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://minervaclass.s3.amazonaws.com/index.html","label":"Minerva Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://typhonclass.s3.amazonaws.com/index.html","label":"Typhon Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://daphneclass.s3.amazonaws.com/index.html","label":"Daphne Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://sekhmetclass.s3.amazonaws.com/index.html","label":"Sekhmet Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://theresiaclass.s3.amazonaws.com/index.html","label":"Theresia Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://flugelclass.s3.amazonaws.com/index.html","label":"Flugel Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://volcanicaclass.s3.amazonaws.com/index.html","label":"Volcanica Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://aldebaranclass.s3.amazonaws.com/index.html","label":"Aldebaran Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://halibelclass.s3.amazonaws.com/index.html","label":"Halibel Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://clindclass.s3.amazonaws.com/index.html","label":"Clind Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://ricardoclass.s3.amazonaws.com/index.html","label":"Ricardo Class","desc":"Mugen mirror - Re:Zero theme","category":"mugen"},{"url":"https://d3q3l5wf7ldohy.cloudfront.net/","label":"CloudFront #1","desc":"Mugen mirror - CloudFront","category":"mugen"},{"url":"https://d2xrh68ud4bb3q.cloudfront.net/","label":"CloudFront #2","desc":"Mugen mirror - CloudFront","category":"mugen"},{"url":"https://d269xpq1fibjxx.cloudfront.net/","label":"CloudFront #3","desc":"Mugen mirror - CloudFront","category":"mugen"},{"url":"https://d2ktw7ip1fxgj1.cloudfront.net/","label":"CloudFront #4","desc":"Mugen mirror - CloudFront","category":"mugen"},{"url":"https://gojoclass.s3.amazonaws.com/index.html","label":"Gojo Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://yujiclass.s3.amazonaws.com/index.html","label":"Yuji Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://megumiclass.s3.amazonaws.com/index.html","label":"Megumi Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://nobaraclass.s3.amazonaws.com/index.html","label":"Nobara Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://sukunaclass.s3.amazonaws.com/index.html","label":"Sukuna Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://nanamiclass.s3.amazonaws.com/index.htm","label":"Nanami Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://tojiclass.s3.amazonaws.com/index.html","label":"Toji Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://getoclass.s3.amazonaws.com/index.html","label":"Geto Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://yutaclass.s3.amazonaws.com/index.html","label":"Yuta Class","desc":"Mugen mirror - JJK theme","category":"mugen"},{"url":"https://urbanpass.b-cdn.net/#home","label":"Urban Pass","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://camproom.b-cdn.net/#home","label":"Camp Room","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://northeast-prairie.b-cdn.net/#home","label":"Northeast Prairie","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://meadowzenith.b-cdn.net/#home","label":"Meadow Zenith","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://alpineportal.b-cdn.net/#home","label":"Alpine Portal","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://rootline.b-cdn.net/#home","label":"Rootline","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://north-forge.b-cdn.net/#home","label":"North Forge","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://stillriver48.b-cdn.net/#home","label":"Still River 48","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://quarry-line.b-cdn.net/#home","label":"Quarry Line","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://southwestwillow79.b-cdn.net/#home","label":"Southwest Willow 79","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://polar-spring.b-cdn.net/","label":"Polar Spring","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://hillside-cape.b-cdn.net/","label":"Hillside Cape","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://rosyprairie.b-cdn.net/","label":"Rosy Prairie","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://ivy-box.b-cdn.net/","label":"Ivy Box","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://starklotus.b-cdn.net/","label":"Stark Lotus","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://stone-point.b-cdn.net/","label":"Stone Point","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://rock-web.b-cdn.net/","label":"Rock Web","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://high-tree.b-cdn.net/","label":"High Tree","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://covenet.b-cdn.net/","label":"Covenet","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://wood-studio.b-cdn.net/","label":"Wood Studio","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://deeptrail75.b-cdn.net/","label":"Deep Trail 75","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://falconline.b-cdn.net/","label":"Falconline","desc":"b-cdn.net mirror - TESTED WORKING","category":"bcdn"},{"url":"https://deltastorm.b-cdn.net/","label":"Delta Storm","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://hillside-bolt.b-cdn.net/","label":"Hillside Bolt","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://riverside-raven.b-cdn.net/","label":"Riverside Raven","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://spruce-line.b-cdn.net/","label":"Spruce Line","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://evenglen.b-cdn.net/","label":"Even Glen","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://enginestack.b-cdn.net/","label":"Engine Stack","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://woodland-finch.b-cdn.net/","label":"Woodland Finch","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://hillside-zenith.b-cdn.net/","label":"Hillside Zenith","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://campforge.b-cdn.net/","label":"Camp Forge","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://aethereeris.b-cdn.net/","label":"Aethereeris","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://horizonweb.b-cdn.net/","label":"Horizon Web","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://even-vista.b-cdn.net/","label":"Even Vista","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://east-nexus.b-cdn.net/","label":"East Nexus","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://tidal-horizon.b-cdn.net/","label":"Tidal Horizon","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://outervault.b-cdn.net/","label":"Outer Vault","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://rising-snow.b-cdn.net/","label":"Rising Snow","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://easthedge.b-cdn.net/","label":"East Hedge","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://canyonraven.b-cdn.net/","label":"Canyon Raven","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://canyon-bloom.b-cdn.net/","label":"Canyon Bloom","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://deltabeam.b-cdn.net/","label":"Delta Beam","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://gilded-bridge48.b-cdn.net/","label":"Gilded Bridge 48","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://seaside-star.b-cdn.net/","label":"Seaside Star","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://quickpond.b-cdn.net/","label":"Quick Pond","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://northeast-sun.b-cdn.net/","label":"Northeast Sun","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://highlandtrail.b-cdn.net/","label":"Highland Trail","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://crow-zone.b-cdn.net/","label":"Crow Zone","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://midslate.b-cdn.net/","label":"Mid Slate","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://plain-wave.b-cdn.net/","label":"Plain Wave","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://smartcanyon.b-cdn.net/","label":"Smart Canyon","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://amberanchor.b-cdn.net/","label":"Amber Anchor","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://indigomeadow.b-cdn.net/","label":"Indigo Meadow","desc":"b-cdn.net mirror","category":"bcdn"},{"url":"https://coastal-ledge.b-cdn.net/","label":"Coastal Ledge","desc":"b-cdn.net mirror","category":"bcdn"}];
 const LOCK_CODE = "556223";
 
 const $ = (id)=>document.getElementById(id);
@@ -856,12 +102,11 @@ let entries = ENTRIES.map(e=>({...e,status:"pending",detail:"",time:"",visited:f
 let activeCat="all";
 let query="";
 
-console.log("[Library] Script loaded, entries:", ENTRIES.length, "LOCK_CODE:", LOCK_CODE);
+console.log("Library loaded, entries:", ENTRIES.length);
 
-// ---------- Password gate - GLOBAL FUNCTION ----------
-window.unlock = function unlock(){
+function unlock(){
   const val = (input.value || "").trim();
-  console.log("[Library] PIN attempt:", val, "match:", val === LOCK_CODE);
+  console.log("PIN:", val, "match:", val===LOCK_CODE);
   if(val === LOCK_CODE){
     isUnlocked=true;
     overlay.classList.add("hidden");
@@ -872,183 +117,99 @@ window.unlock = function unlock(){
     $("hint").style.display="";
     render();
     saveState();
-    showSaveIndicator();
-    toast("Welcome to Library!");
+    showSaved();
+    toast("Unlocked!");
   } else {
-    err.textContent = "Incorrect PIN: " + val + " (need: 556223)";
-    err.style.display="block";
+    err.textContent = "Wrong PIN: " + val;
     input.value="";
     input.focus();
-    setTimeout(()=>{ err.style.display="none"; },2500);
+    setTimeout(()=>err.textContent="",2000);
   }
-};
+}
+btn.onclick = unlock;
+input.onkeydown = (e)=>{ if(e.key==="Enter") unlock(); };
 
-btn.onclick = window.unlock;
-input.onkeydown = function(e){ if(e.key === "Enter") window.unlock(); };
-
-// ---------- Save-game / state sync ----------
 function saveState(){
-  try{
-    const payload={ activeCat, query, entries: entries.map(e=>({url:e.url,status:e.status,detail:e.detail,time:e.time,visited:e.visited})) };
-    localStorage.setItem("library-v1", JSON.stringify(payload));
-  }catch(e){console.log("saveState err:",e);}
+  try{localStorage.setItem("lib",JSON.stringify({activeCat,query,entries:entries.map(e=>({url:e.url,status:e.status,detail:e.detail,time:e.time,visited:e.visited}))}));}catch{}
 }
 function loadState(){
-  try{
-    const s=JSON.parse(localStorage.getItem("library-v1")||"null");
-    if(!s) return;
-    if(typeof s.activeCat==="string") activeCat=s.activeCat;
-    if(typeof s.query==="string") query=s.query;
-    if(Array.isArray(s.entries)){
-      const m=new Map(s.entries.map(e=>[e.url,e]));
-      entries=entries.map(e=>{const o=m.get(e.url);return o?{...e,...o}:e;});
-    }
-  }catch(e){console.log("loadState err:",e);}
+  try{const s=JSON.parse(localStorage.getItem("lib")||"null");if(!s)return;activeCat=s.activeCat||"all";query=s.query||"";if(s.entries){const m=new Map(s.entries.map(e=>[e.url,e]));entries=entries.map(e=>{const o=m.get(e.url);return o?{...e,...o}:e;});}}catch{}
 }
-let saveT;
-function showSaveIndicator(){
-  const ind=$("saveIndicator"); ind.classList.add("visible");
-  clearTimeout(saveT); saveT=setTimeout(()=>ind.classList.remove("visible"),1500);
-}
+function showSaved(){const s=$("saveIndicator");s.classList.add("visible");setTimeout(()=>s.classList.remove("visible"),1200);}
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2000);}
 
-// ---------- Classification ----------
-function classify(e){
-  const u=e.url.toLowerCase();
-  let kind="other", tags=[];
-  if(u.includes("github.io")||u.includes("github.com")) kind="github-pages";
-  else if(u.includes("vercel.app")) kind="vercel";
-  else if(u.includes("render.com")) kind="render";
-  else if(u.includes("b-cdn.net")) kind="bcdn";
-  else if(u.includes("s3.amazonaws.com")||u.includes("cloudfront.net")) kind="mugen";
-  else if(u.startsWith("javascript:")) kind="bookmarklet";
-  else if(u.includes("tinu.be")) kind="shortlink";
-  else if(u.includes("sites.google.com")) kind="google-sites";
-  else kind="other";
-
-  if(u.includes("tflix")||u.includes("openify")||u.includes("mugen")||u.includes("game")||u.includes("unblock")) tags.push("game");
-  if(u.includes("unblock")||u.includes("proxy")||u.includes("vpn")||u.includes("browser")||u.includes("unblokker")||u.includes("zarp")) tags.push("proxy");
-  if(u.includes("remover")||u.includes("finder")||u.includes("tutor")||u.includes("bookmarklet")||u.includes("shortlink")) tags.push("tool");
-  if(kind==="github-pages"||kind==="vercel"||kind==="render") tags.push("savegame");
-
+function classify(u){
+  u=u.toLowerCase();
+  let kind="other",tags=[];
+  if(u.includes("github.io")||u.includes("github.com"))kind="github-pages";
+  else if(u.includes("vercel.app"))kind="vercel";
+  else if(u.includes("render.com"))kind="render";
+  else if(u.includes("b-cdn.net"))kind="bcdn";
+  else if(u.includes("s3.amazonaws.com")||u.includes("cloudfront.net"))kind="mugen";
+  else if(u.startsWith("javascript:"))kind="bookmarklet";
+  else if(u.includes("tinu.be"))kind="shortlink";
+  else if(u.includes("sites.google.com"))kind="google-sites";
+  if(u.includes("tflix")||u.includes("openify")||u.includes("mugen")||u.includes("game")||u.includes("unblock"))tags.push("game");
+  if(u.includes("unblock")||u.includes("proxy")||u.includes("vpn")||u.includes("browser")||u.includes("unblokker")||u.includes("zarp"))tags.push("proxy");
+  if(u.includes("remover")||u.includes("finder")||u.includes("tutor")||u.includes("bookmarklet")||u.includes("shortlink"))tags.push("tool");
+  if(kind==="github-pages"||kind==="vercel"||kind==="render")tags.push("savegame");
   return {kind,tags};
-}
-
-// ---------- Render ----------
-function renderChips(){
-  const box=document.createDocumentFragment();
-  const mk=(label,val,n,extra)=>{
-    const d=document.createElement("div");
-    d.className="chip "+(val)+(activeCat===val?" active":"");
-    d.innerHTML=label+(n!=null?" <span class="c">"+n+"</span>":"")+(extra||"");
-    d.onclick=()=>{activeCat=val;render();saveState();};
-    box.appendChild(d);
-  };
-  const counts={};
-  for(const e of entries) counts[e.category]=(counts[e.category]||0)+1;
-  mk("All","all",entries.length);
-  for(const cat of Object.keys(counts)){
-    const cls=classify({url:entries.find(e=>e.category===cat)?.url||""});
-    mk(cat.charAt(0).toUpperCase()+cat.slice(1),cat,counts[cat], cls.kind==="mugen"?" <span style="color:#cabfff">(S3/CF)</span>": cls.kind==="bcdn"?" <span style="color:#7fe7ff">(b-cdn)</span>":"");
-  }
-  const searchEl=$("search");
-  const oldChips=$("filters").querySelectorAll(".chip:not([data-cat="all"])");
-  oldChips.forEach(c=>c.remove());
-  searchEl.parentNode.insertBefore(box, searchEl.nextSibling);
 }
 
 function render(){
   const filtered=entries.filter(e=>{
-    if(activeCat!=="all"&&e.category!==activeCat) return false;
-    if(query){
-      const q=query.toLowerCase();
-      if(!(e.label.toLowerCase().includes(q)||e.host.toLowerCase().includes(q)||e.category.includes(q)||(e.desc||"").toLowerCase().includes(q))) return false;
-    }
+    if(activeCat!=="all"&&e.category!==activeCat)return false;
+    if(query){const q=query.toLowerCase();if(!(e.label.toLowerCase().includes(q)||e.host.toLowerCase().includes(q)||e.category.includes(q)||(e.desc||"").toLowerCase().includes(q)))return false;}
     return true;
   });
   const grid=$("grid"); grid.innerHTML="";
   const counts={ok:0,fail:0,blocked:0,pending:0,savegame:0,game:0,proxy:0,tool:0};
-  for(const e of entries){ const cl=classify(e); counts[e.status]=(counts[e.status]||0)+1; if(cl.tags.includes("savegame"))counts.savegame++; if(cl.tags.includes("game"))counts.game++; if(cl.tags.includes("proxy"))counts.proxy++; if(cl.tags.includes("tool"))counts.tool++; }
-  document.querySelectorAll(".stat").forEach(s=>s.remove());
-  const statBox=document.createElement("div"); statBox.className="stats";
-  const statRow=[{k:"total",n:entries.length,l:"Total"},{k:"ok",n:counts.ok,l:"OK",cls:"ok"},{k:"fail",n:counts.fail,l:"Failed",cls:"fail"},{k:"savegame",n:counts.savegame,l:"Save Game",cls:"savegame"},{k:"game",n:counts.game,l:"Games",cls:"game"},{k:"proxy",n:counts.proxy,l:"Proxies",cls:"proxy"}];
-  statRow.forEach(({k,n,l,cls=""})=>{
-    const s=document.createElement("div"); s.className="stat "+(cls||""); s.innerHTML="<span class="n" id="s"+k+"">"+n+"</span><span class="l">"+l+"</span>"; statBox.appendChild(s);
-  });
+  for(const e of entries){const cl=classify(e.url);counts[e.status]=(counts[e.status]||0)+1;if(cl.tags.includes("savegame"))counts.savegame++;if(cl.tags.includes("game"))counts.game++;if(cl.tags.includes("proxy"))counts.proxy++;if(cl.tags.includes("tool"))counts.tool++;}
+  const statBox=document.createElement("div");statBox.className="stats";
+  [{k:"total",n:entries.length,l:"Total"},{k:"ok",n:counts.ok,l:"OK",c:"ok"},{k:"fail",n:counts.fail,l:"Fail",c:"fail"},{k:"savegame",n:counts.savegame,l:"Save",c:"savegame"},{k:"game",n:counts.game,l:"Games",c:"game"},{k:"proxy",n:counts.proxy,l:"Proxies",c:"proxy"}].forEach(({k,n,l,c})=>{const s=document.createElement("div");s.className="stat "+(c||"");s.innerHTML="<div class=n>"+n+"</div><div class=l>"+l+"</div>";statBox.appendChild(s);});
   $("filters").after(statBox);
-  $("topCount").textContent=entries.length+" sites";
   $("search").value=query;
 
-  if(filtered.length===0){$("empty").style.display="block";return;}
-  $("empty").style.display="none";
+  if(filtered.length===0)return;
 
   const frag=document.createDocumentFragment();
   filtered.forEach((e)=>{
-    const cl=classify(e);
-    const tr=document.createElement("div"); tr.className="card "+cl.kind+(e.status!=="pending"?" ":"")+(e.visited?" visited":"");
-    let statusHTML="<span style="color:var(--muted);font-size:11px">Untested</span>";
-    if(e.status==="ok") statusHTML="<span style="color:var(--ok)">✓ OK</span>";
-    else if(e.status==="fail") statusHTML="<span style="color:var(--fail)">✗ Fail</span>";
-    else if(e.status==="blocked") statusHTML="<span style="color:var(--blocked)">! Blocked</span>";
-    const tagHTML=cl.tags.map(t=>"<span class="tag">"+t+"</span>").join("");
-    tr.innerHTML=
-      "<div class="host">"+e.host+"</div>"+
-      "<h3>"+e.label+"</h3>"+
-      "<div class="desc">"+(e.desc||"")+"</div>"+
-      "<div class="tags">"+tagHTML+"</div>"+
-      "<div style="margin:8px 0;font-size:11px;color:var(--muted)">"+statusHTML+"</div>"+
-      "<div class="openrow">"+
-      "<button class="go" onclick="openUrl(\""+e.url.replace(/"/g,'\\"')+"\")">Open</button>"+
-      "<button class="test" onclick="testUrl(\""+e.url.replace(/"/g,'\\"')+"\")">Test</button>"+
-      "</div>";
+    const cl=classify(e.url);
+    const tr=document.createElement("div");tr.className="card "+cl.kind;
+    let st="Untested",cls="";
+    if(e.status==="ok"){st="OK";cls="ok";}else if(e.status==="fail"){st="Fail";cls="fail";}else if(e.status==="blocked"){st="Blocked";cls="blocked";}
+    const tagHTML=cl.tags.map(t=>"<span class=tag>"+t+"</span>").join("");
+    tr.innerHTML="<div class=host>"+e.host+"</div><h3>"+e.label+"</h3><div class=desc>"+(e.desc||"")+"</div><div class=tags>"+tagHTML+"</div><div class="status "+cls+"">"+st+"</div><div class=openrow><button class=go onclick="window.open('"+e.url.replace(/'/g,"\'")+"','_blank')">Open</button><button class=test onclick="testOne('"+e.url.replace(/'g,"\'")+"')">Test</button></div>";
     frag.appendChild(tr);
   });
   grid.appendChild(frag);
 }
 
-window.openUrl = function openUrl(u){
-  if(u.startsWith("javascript:")){eval(u.replace(/^javascript:/,""));}else{window.open(u,"_blank","noopener,noreferrer");}
-  const e = entries.find(x=>x.url===u); if(e){e.visited=true; saveState(); showSaveIndicator();}
-  toast("Opened <b>"+u+"</b>");
+window.testOne = function(u){
+  const r=entries.find(x=>x.url===u);if(!r)return;
+  fetch(r.url,{method:"HEAD",mode:"cors",cache:"no-cache"}).then(res=>{
+    if(res.status===405)return fetch(r.url,{method:"GET",mode:"cors",cache:"no-cache"});
+    return res;
+  }).then(res=>{
+    if(res.ok)r.status="ok";else if(res.status===403||res.status===401)r.status="blocked";else r.status="fail";
+    render();saveState();showSaved();
+  }).catch(()=>{r.status="blocked";render();saveState();showSaved();});
 };
-window.testUrl = function testUrl(u){
-  const r = entries.find(x=>x.url===u);
-  if(r) testOne(r);
-};
-function toast(msg){const t=$("toast");t.innerHTML=msg;t.classList.add("show");clearTimeout(window.toastT);window.toastT=setTimeout(()=>t.classList.remove("show"),2200);}
 
-// ---------- Testing ----------
-async function testOne(r){
-  const t0=performance.now();
-  try{
-    let res=await fetch(r.url,{method:"HEAD",mode:"cors",cache:"no-cache"});
-    if(res.status===405) res=await fetch(r.url,{method:"GET",mode:"cors",cache:"no-cache"});
-    const ms=(performance.now()-t0).toFixed(0)+"ms";
-    if(res.ok){r.status="ok";r.detail=res.status+" "+res.statusText;r.time=ms;}
-    else if(res.status===403||res.status===401){r.status="blocked";r.detail=res.status+" Forbidden";r.time=ms;}
-    else {r.status="fail";r.detail=res.status+" "+(res.statusText||"");r.time=ms;}
-  }catch(err){
-    const m=err.message||""; r.status=/Failed to fetch|network|cors/i.test(m)?"blocked":"fail"; r.detail=m.slice(0,60); r.time=(performance.now()-t0).toFixed(0)+"ms";
-  }
-  render(); saveState(); showSaveIndicator();
-}
-
-// ---------- Events ----------
 $("search").oninput=(e)=>{query=e.target.value;render();saveState();};
-
+document.addEventListener("click",(e)=>{if(e.target.matches(".chip")){activeCat=e.target.dataset.cat;render();saveState();}});
 document.addEventListener("keydown",(e)=>{
-  if(!isUnlocked) return;
-  const tag=e.target.tagName; if(tag==="INPUT"||tag==="TEXTAREA") return;
-  if(e.code==="Space"){e.preventDefault(); const pool=entries.filter(e=>activeCat==="all"||e.category===activeCat); if(pool.length){const c=pool[Math.floor(Math.random()*pool.length)]; window.openUrl(c.url);}}
+  if(!isUnlocked)return;
+  if(["INPUT","TEXTAREA"].includes(e.target.tagName))return;
+  if(e.code==="Space"){e.preventDefault();const pool=entries.filter(e=>activeCat==="all"||e.category===activeCat);if(pool.length){const c=pool[Math.floor(Math.random()*pool.length)];window.open(c.url,"_blank");}}
   else if(e.code==="Slash"){e.preventDefault();$("search").focus();}
-  else if(e.code==="KeyS"){saveState(); toast("State saved"); showSaveIndicator();}
-  else if(e.code==="KeyL"){loadState(); render(); toast("State loaded");}
+  else if(e.code==="KeyS"){saveState();toast("Saved");showSaved();}
+  else if(e.code==="KeyL"){loadState();render();toast("Loaded");}
 });
 
-// ---------- Init ----------
 loadState();
 render();
-renderChips();
-console.log("[Library] Initial render complete");
+console.log("Ready");
 </script>
 </body>
 </html>
