@@ -74,7 +74,7 @@ const ENTRIES = [{"url":"https://ltorl.github.io/openify-music/","label":"Openif
 
 const $ = (id)=>document.getElementById(id);
 
-let entries = ENTRIES.map(e=>({...e,status:"pending",detail:"",time:"",visited:false,host:e.url.replace(/^https?:///,"").split("/")[0]}));
+let entries = ENTRIES.map(e=>({...e,status:"pending",detail:"",time:"",visited:false,host:e.url.replace(/^https?:\/\//,"").split("/")[0]}));
 let activeCat="all";
 let query="";
 
