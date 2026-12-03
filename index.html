@@ -112,7 +112,7 @@ function renderChips(){
   for(const e of entries) counts[e.category]=(counts[e.category]||0)+1;
   const frag=document.createDocumentFragment();
   for(const cat of Object.keys(counts)){
-    const cls=classify({url:entries.find(e=>e.category===cat)?.url||""});
+    const cls=classify(entries.find(e=>e.category===cat)?.url||"");
     const extra = cls.kind==="mugen"?' <span style="color:#cabfff">(S3/CF)</span>': cls.kind==="bcdn"?' <span style="color:#7fe7ff">(b-cdn)</span>':"";
     const d=document.createElement("div");
     d.className="chip "+(activeCat===cat?" active":"");
