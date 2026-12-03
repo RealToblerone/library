@@ -132,7 +132,7 @@
       <h2>Library Access</h2>
       <p>Enter the portal code to continue</p>
       <div class="err" id="lockErr">Incorrect code</div>
-      <input type="password" id="lockInput" placeholder="••••••">
+      <input type="password" id="lockInput" placeholder="••••••" autocomplete="off">
       <button id="lockBtn">Enter</button>
     </div>
   </div>
@@ -877,9 +877,14 @@ let entries = ENTRIES.map(e=>({...e,status:"pending",detail:"",time:"",visited:f
 let activeCat="all";
 let query="";
 
+console.log("[Library] Script loaded, LOCK_CODE =", LOCK_CODE);
+
 // ---------- Password gate ----------
 function unlock(){
-  if(input.value===LOCK_CODE){
+  const val = (input.value || "").trim();
+  console.log("[Library] unlock attempt, input:", val, "expected:", LOCK_CODE, "match:", val === LOCK_CODE);
+  if(val === LOCK_CODE){
+    console.log("[Library] UNLOCK SUCCESS");
     isUnlocked=true;
     overlay.classList.add("hidden");
     $("mainHeader").style.display="";
@@ -890,24 +895,24 @@ function unlock(){
     render();
     saveState();
     showSaveIndicator();
+    toast("Welcome to Library!");
   } else {
+    console.log("[Library] UNLOCK FAIL");
+    err.textContent = "Incorrect PIN: "" + val + "" (expected: " + LOCK_CODE + ")";
     err.style.display="block";
     input.value="";
     input.focus();
-    setTimeout(()=>err.style.display="none",1800);
+    setTimeout(()=>{ err.style.display="none"; err.textContent = "Incorrect code"; },2500);
   }
 }
-btn.onclick=unlock;
-input.onkeypress=(e)=>{ if(e.key==="Enter") unlock(); };
+btn.onclick=()=>{ console.log("[Library] btn click"); unlock(); };
+input.onkeydown=(e)=>{ if(e.key==="Enter"){ console.log("[Library] Enter key"); unlock(); } };
 input.oninput=()=>{ err.style.display="none"; };
 
 // ---------- Save-game / state sync ----------
 function saveState(){
   try{
-    const payload={
-      activeCat, query,
-      entries: entries.map(e=>({url:e.url,status:e.status,detail:e.detail,time:e.time,visited:e.visited}))
-    };
+    const payload={ activeCat, query, entries: entries.map(e=>({url:e.url,status:e.status,detail:e.detail,time:e.time,visited:e.visited})) };
     localStorage.setItem("library-v1", JSON.stringify(payload));
   }catch{}
 }
@@ -943,13 +948,9 @@ function classify(e){
   else if(u.includes("sites.google.com")) kind="google-sites";
   else kind="other";
 
-  // Game detection
   if(u.includes("tflix")||u.includes("openify")||u.includes("mugen")||u.includes("game")||u.includes("unblock")) tags.push("game");
-  // Proxy detection
   if(u.includes("unblock")||u.includes("proxy")||u.includes("vpn")||u.includes("browser")||u.includes("unblokker")||u.includes("zarp")) tags.push("proxy");
-  // Tool detection
   if(u.includes("remover")||u.includes("finder")||u.includes("tutor")||u.includes("bookmarklet")||u.includes("shortlink")) tags.push("tool");
-  // Save game heuristic: github.io / vercel / render sites can persist via localStorage
   if(kind==="github-pages"||kind==="vercel"||kind==="render") tags.push("savegame");
 
   return {kind,tags};
@@ -972,11 +973,14 @@ function renderChips(){
     const cls=classify({url:entries.find(e=>e.category===cat)?.url||""});
     mk(cat.charAt(0).toUpperCase()+cat.slice(1),cat,counts[cat], cls.kind==="mugen"?" <span style="color:#cabfff">(S3/CF)</span>": cls.kind==="bcdn"?" <span style="color:#7fe7ff">(b-cdn)</span>":"");
   }
-  $("filters").appendChild(box);
+  // Replace existing chips (after search)
+  const searchEl=$("search");
+  const oldChips=$("filters").querySelectorAll(".chip:not([data-cat="all"])");
+  oldChips.forEach(c=>c.remove());
+  searchEl.parentNode.insertBefore(box, searchEl.nextSibling);
 }
 
 function render(){
-  const clsAll=classify({url:""});
   const filtered=entries.filter(e=>{
     if(activeCat!=="all"&&e.category!==activeCat) return false;
     if(query){
@@ -988,8 +992,7 @@ function render(){
   const grid=$("grid"); grid.innerHTML="";
   const counts={ok:0,fail:0,blocked:0,pending:0,savegame:0,game:0,proxy:0,tool:0};
   for(const e of entries){ const cl=classify(e); counts[e.status]=(counts[e.status]||0)+1; if(cl.tags.includes("savegame"))counts.savegame++; if(cl.tags.includes("game"))counts.game++; if(cl.tags.includes("proxy"))counts.proxy++; if(cl.tags.includes("tool"))counts.tool++; }
-  $("sTotal"&&0);
-  // stat chips are in header; update via custom ids
+  // Update stats
   document.querySelectorAll(".stat").forEach(s=>s.remove());
   const statBox=document.createElement("div"); statBox.className="stats";
   const statRow=[{k:"total",n:entries.length,l:"Total"},{k:"ok",n:counts.ok,l:"OK",cls:"ok"},{k:"fail",n:counts.fail,l:"Failed",cls:"fail"},{k:"savegame",n:counts.savegame,l:"Save Game",cls:"savegame"},{k:"game",n:counts.game,l:"Games",cls:"game"},{k:"proxy",n:counts.proxy,l:"Proxies",cls:"proxy"}];
@@ -1062,6 +1065,7 @@ document.addEventListener("keydown",(e)=>{
 // ---------- Init ----------
 loadState();
 render();
+console.log("[Library] Initial render complete, entries:", entries.length);
 </script>
 </body>
 </html>
