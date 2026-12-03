@@ -83,7 +83,7 @@ function saveState(){
   try{localStorage.setItem("lib",JSON.stringify({activeCat,query,entries:entries.map(e=>({url:e.url,status:e.status,detail:e.detail,time:e.time,visited:e.visited}))}));}catch{}
 }
 function loadState(){
-  try{const s=JSON.parse(localStorage.getItem("lib")||"null");if(!s)return;activeCat=s.activeCat||"all";query=s.query||"";if(s.entries){const m=new Map(s.entries.map(e=>[e.url,e]));entries=entries.map(e=>{const o=m.get(e.url);return o?{...e,...o}:e;});}}catch{}
+  try{const s=JSON.parse(localStorage.getItem("lib")||"null");if(!s)return;activeCat=s.activeCat&&typeof s.activeCat==="string"?s.activeCat:"all";query=s.query&&typeof s.query==="string"?s.query:"";if(Array.isArray(s.entries)){const m=new Map(s.entries.map(e=>[e.url,e]));entries=entries.map(e=>{const o=m.get(e.url);return o?{...e,...o}:e;});}}catch(e){console.log("loadState err:",e);activeCat="all";query="";}
 }
 function showSaved(){const s=$("saveIndicator");s.classList.add("visible");setTimeout(()=>s.classList.remove("visible"),1200);}
 function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2000);}
@@ -126,20 +126,22 @@ function renderChips(){
 }
 
 function render(){
+  console.log("render() activeCat:",activeCat,"query:",query);
   const filtered=entries.filter(e=>{
     if(activeCat!=="all"&&e.category!==activeCat)return false;
     if(query){const q=query.toLowerCase();if(!(e.label.toLowerCase().includes(q)||e.host.toLowerCase().includes(q)||e.category.includes(q)||(e.desc||"").toLowerCase().includes(q)))return false;}
     return true;
   });
+  console.log("filtered:",filtered.length);
   const grid=$("grid"); grid.innerHTML="";
   const counts={ok:0,fail:0,blocked:0,pending:0,savegame:0,game:0,proxy:0,tool:0};
   for(const e of entries){const cl=classify(e.url);counts[e.status]=(counts[e.status]||0)+1;if(cl.tags.includes("savegame"))counts.savegame++;if(cl.tags.includes("game"))counts.game++;if(cl.tags.includes("proxy"))counts.proxy++;if(cl.tags.includes("tool"))counts.tool++;}
   const statBox=document.createElement("div");statBox.className="stats";
   [{k:"total",n:entries.length,l:"Total"},{k:"ok",n:counts.ok,l:"OK",c:"ok"},{k:"fail",n:counts.fail,l:"Fail",c:"fail"},{k:"savegame",n:counts.savegame,l:"Save",c:"savegame"},{k:"game",n:counts.game,l:"Games",c:"game"},{k:"proxy",n:counts.proxy,l:"Proxies",c:"proxy"}].forEach(({k,n,l,c})=>{const s=document.createElement("div");s.className="stat "+(c||"");s.innerHTML='<div class="n">'+n+'</div><div class="l">'+l+'</div>';statBox.appendChild(s);});
-  const existing=$("stats"); existing.innerHTML=""; existing.appendChild(statBox);
-  $("search").value=query;
+  const existing=$("stats"); if(existing){existing.innerHTML=""; existing.appendChild(statBox);}
+  const searchEl=$("search"); if(searchEl) searchEl.value=query;
 
-  if(filtered.length===0)return;
+  if(filtered.length===0){console.log("no filtered");return;}
 
   const frag=document.createDocumentFragment();
   filtered.forEach((e)=>{
