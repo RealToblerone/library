@@ -38,7 +38,7 @@
   .lockCard input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid var(--border);
     background:var(--panel2);color:var(--text);font-size:16px;text-align:center;letter-spacing:2px;margin-bottom:20px}
   .lockCard input:focus{outline:2px solid var(--accent);border-color:transparent}
-  .lockCard .err{color:var(--fail);font-size:12px;margin-bottom:16px;display:none}
+  .lockCard .err{color:var(--fail);font-size:12px;margin-bottom:16px;display:none;min-height:16px}
   .lockCard button{width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#5b3fd6);
     color:#fff;font-weight:700;font-size:15px;cursor:pointer;transition:transform .1s}
   .lockCard button:hover{transform:translateY(-1px)}
@@ -131,9 +131,9 @@
     <div class="lockCard">
       <h2>Library Access</h2>
       <p>Enter the portal code to continue</p>
-      <div class="err" id="lockErr">Incorrect code</div>
+      <div class="err" id="lockErr"></div>
       <input type="password" id="lockInput" placeholder="••••••" autocomplete="off">
-      <button id="lockBtn">Enter</button>
+      <button id="lockBtn" onclick="unlock()">Enter</button>
     </div>
   </div>
 
@@ -143,8 +143,8 @@
   </header>
 
   <div class="filters" id="filters" style="display:none">
-    <input class="search" id="search" placeholder="Search sites, hosts, categories…">
-    <div class="chip active" data-cat="all">All <span class="c" id="chipAll">0</span></div>
+    <input class="search" id="search" placeholder="Search sites, hosts, categories…" oninput="onSearch(this.value)">
+    <div class="chip active" data-cat="all" onclick="setCat("all")">All <span class="c" id="chipAll">0</span></div>
   </div>
 
   <div class="stats" id="stats" style="display:none"></div>
@@ -877,14 +877,11 @@ let entries = ENTRIES.map(e=>({...e,status:"pending",detail:"",time:"",visited:f
 let activeCat="all";
 let query="";
 
-console.log("[Library] Script loaded, LOCK_CODE =", LOCK_CODE);
-
-// ---------- Password gate ----------
+// ---------- Password gate - SIMPLE & DIRECT ----------
 function unlock(){
   const val = (input.value || "").trim();
-  console.log("[Library] unlock attempt, input:", val, "expected:", LOCK_CODE, "match:", val === LOCK_CODE);
+  console.log("[Library] PIN attempt:", val, "match:", val === LOCK_CODE);
   if(val === LOCK_CODE){
-    console.log("[Library] UNLOCK SUCCESS");
     isUnlocked=true;
     overlay.classList.add("hidden");
     $("mainHeader").style.display="";
@@ -897,24 +894,25 @@ function unlock(){
     showSaveIndicator();
     toast("Welcome to Library!");
   } else {
-    console.log("[Library] UNLOCK FAIL");
-    err.textContent = "Incorrect PIN: "" + val + "" (expected: " + LOCK_CODE + ")";
+    err.textContent = "Incorrect PIN: "" + val + "" (need: 556223)";
     err.style.display="block";
     input.value="";
     input.focus();
-    setTimeout(()=>{ err.style.display="none"; err.textContent = "Incorrect code"; },2500);
+    setTimeout(()=>{ err.style.display="none"; },2500);
   }
 }
-btn.onclick=()=>{ console.log("[Library] btn click"); unlock(); };
-input.onkeydown=(e)=>{ if(e.key==="Enter"){ console.log("[Library] Enter key"); unlock(); } };
-input.oninput=()=>{ err.style.display="none"; };
+
+// Enter key on input
+input.onkeydown = function(e){
+  if(e.key === "Enter") unlock();
+};
 
 // ---------- Save-game / state sync ----------
 function saveState(){
   try{
     const payload={ activeCat, query, entries: entries.map(e=>({url:e.url,status:e.status,detail:e.detail,time:e.time,visited:e.visited})) };
     localStorage.setItem("library-v1", JSON.stringify(payload));
-  }catch{}
+  }catch(e){console.log("saveState err:",e);}
 }
 function loadState(){
   try{
@@ -926,7 +924,7 @@ function loadState(){
       const m=new Map(s.entries.map(e=>[e.url,e]));
       entries=entries.map(e=>{const o=m.get(e.url);return o?{...e,...o}:e;});
     }
-  }catch{}
+  }catch(e){console.log("loadState err:",e);}
 }
 let saveT;
 function showSaveIndicator(){
@@ -973,7 +971,6 @@ function renderChips(){
     const cls=classify({url:entries.find(e=>e.category===cat)?.url||""});
     mk(cat.charAt(0).toUpperCase()+cat.slice(1),cat,counts[cat], cls.kind==="mugen"?" <span style="color:#cabfff">(S3/CF)</span>": cls.kind==="bcdn"?" <span style="color:#7fe7ff">(b-cdn)</span>":"");
   }
-  // Replace existing chips (after search)
   const searchEl=$("search");
   const oldChips=$("filters").querySelectorAll(".chip:not([data-cat="all"])");
   oldChips.forEach(c=>c.remove());
@@ -992,7 +989,6 @@ function render(){
   const grid=$("grid"); grid.innerHTML="";
   const counts={ok:0,fail:0,blocked:0,pending:0,savegame:0,game:0,proxy:0,tool:0};
   for(const e of entries){ const cl=classify(e); counts[e.status]=(counts[e.status]||0)+1; if(cl.tags.includes("savegame"))counts.savegame++; if(cl.tags.includes("game"))counts.game++; if(cl.tags.includes("proxy"))counts.proxy++; if(cl.tags.includes("tool"))counts.tool++; }
-  // Update stats
   document.querySelectorAll(".stat").forEach(s=>s.remove());
   const statBox=document.createElement("div"); statBox.className="stats";
   const statRow=[{k:"total",n:entries.length,l:"Total"},{k:"ok",n:counts.ok,l:"OK",cls:"ok"},{k:"fail",n:counts.fail,l:"Failed",cls:"fail"},{k:"savegame",n:counts.savegame,l:"Save Game",cls:"savegame"},{k:"game",n:counts.game,l:"Games",cls:"game"},{k:"proxy",n:counts.proxy,l:"Proxies",cls:"proxy"}];
@@ -1022,16 +1018,23 @@ function render(){
       "<div class="tags">"+tagHTML+"</div>"+
       "<div style="margin:8px 0;font-size:11px;color:var(--muted)">"+statusHTML+"</div>"+
       "<div class="openrow">"+
-      "<button class="go" data-url=""+e.url+"">Open</button>"+
-      "<button class="test" data-url=""+e.url+"">Test</button>"+
+      "<button class="go" onclick="openUrl(\""+e.url.replace(/"/g,'\\"')+"\")">Open</button>"+
+      "<button class="test" onclick="testUrl(\""+e.url.replace(/"/g,'\\"')+"\")">Test</button>"+
       "</div>";
     frag.appendChild(tr);
   });
   grid.appendChild(frag);
-  grid.querySelectorAll(".go").forEach(b=>{b.onclick=()=>{const u=b.dataset.url; if(u.startsWith("javascript:")){eval(u.replace(/^javascript:/,""));}else{window.open(u,"_blank","noopener,noreferrer");} entries.find(e=>e.url===u).visited=true; saveState(); showSaveIndicator(); toast("Opened <b>"+b.closest(".card").querySelector("h3").textContent+"</b>");};});
-  grid.querySelectorAll(".test").forEach(b=>{b.onclick=()=>{const u=b.dataset.url; testOne(entries.find(e=>e.url===u));};});
 }
 
+function openUrl(u){
+  if(u.startsWith("javascript:")){eval(u.replace(/^javascript:/,""));}else{window.open(u,"_blank","noopener,noreferrer");}
+  const e = entries.find(x=>x.url===u); if(e){e.visited=true; saveState(); showSaveIndicator();}
+  toast("Opened <b>"+u+"</b>");
+}
+function testUrl(u){
+  const r = entries.find(x=>x.url===u);
+  if(r) testOne(r);
+}
 function toast(msg){const t=$("toast");t.innerHTML=msg;t.classList.add("show");clearTimeout(window.toastT);window.toastT=setTimeout(()=>t.classList.remove("show"),2200);}
 
 // ---------- Testing ----------
@@ -1049,23 +1052,25 @@ async function testOne(r){
   }
   render(); saveState(); showSaveIndicator();
 }
-async function runTests(list){for(const r of list){await testOne(r);}}
 
 // ---------- Events ----------
-$("search").oninput=(e)=>{query=e.target.value;render();saveState();};
+function onSearch(v){query=v;render();saveState();}
+function setCat(c){activeCat=c;render();saveState();}
+
 document.addEventListener("keydown",(e)=>{
   if(!isUnlocked) return;
   const tag=e.target.tagName; if(tag==="INPUT"||tag==="TEXTAREA") return;
-  if(e.code==="Space"){e.preventDefault(); const pool=entries.filter(e=>activeCat==="all"||e.category===activeCat); if(pool.length){const c=pool[Math.floor(Math.random()*pool.length)]; if(c.url.startsWith("javascript:")){eval(c.url.replace(/^javascript:/,""));}else{window.open(c.url,"_blank","noopener,noreferrer");} c.visited=true; saveState(); toast("Opened <b>"+c.label+"</b>");}}
+  if(e.code==="Space"){e.preventDefault(); const pool=entries.filter(e=>activeCat==="all"||e.category===activeCat); if(pool.length){const c=pool[Math.floor(Math.random()*pool.length)]; openUrl(c.url);}}
   else if(e.code==="Slash"){e.preventDefault();$("search").focus();}
   else if(e.code==="KeyS"){saveState(); toast("State saved"); showSaveIndicator();}
   else if(e.code==="KeyL"){loadState(); render(); toast("State loaded");}
 });
 
 // ---------- Init ----------
+console.log("[Library] Script loaded, entries:", ENTRIES.length, "LOCK_CODE:", LOCK_CODE);
 loadState();
 render();
-console.log("[Library] Initial render complete, entries:", entries.length);
+console.log("[Library] Initial render complete");
 </script>
 </body>
 </html>
