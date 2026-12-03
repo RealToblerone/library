@@ -25,56 +25,41 @@
   }
   a{color:var(--accent2);text-decoration:none} a:hover{text-decoration:underline}
 
-  /* PASSWORD OVERLAY */
-  #lockOverlay{
-    position:fixed;inset:0;z-index:100;background:var(--bg);
-    display:flex;align-items:center;justify-content:center;
-  }
+  #lockOverlay{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center}
   #lockOverlay.hidden{display:none}
-  .lockCard{text-align:center;padding:48px 32px;background:var(--panel);border:1px solid var(--border);
-    border-radius:20px;box-shadow:var(--shadow);width:100%;max-width:420px}
+  .lockCard{text-align:center;padding:48px 32px;background:var(--panel);border:1px solid var(--border);border-radius:20px;box-shadow:var(--shadow);width:100%;max-width:420px}
   .lockCard h2{margin:0 0 8px;color:#fff;font-size:22px;letter-spacing:.5px}
   .lockCard p{color:var(--muted);font-size:13px;margin-bottom:26px}
-  .lockCard input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid var(--border);
-    background:var(--panel2);color:var(--text);font-size:16px;text-align:center;letter-spacing:2px;margin-bottom:20px}
+  .lockCard input{width:100%;padding:14px 16px;border-radius:10px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:16px;text-align:center;letter-spacing:2px;margin-bottom:20px}
   .lockCard input:focus{outline:2px solid var(--accent);border-color:transparent}
   .lockCard .err{color:var(--fail);font-size:12px;margin-bottom:16px;display:none;min-height:16px}
-  .lockCard button{width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#5b3fd6);
-    color:#fff;font-weight:700;font-size:15px;cursor:pointer;transition:transform .1s}
+  .lockCard button{width:100%;padding:14px;border-radius:10px;border:none;background:linear-gradient(135deg,var(--accent),#5b3fd6);color:#fff;font-weight:700;font-size:15px;cursor:pointer;transition:transform .1s}
   .lockCard button:hover{transform:translateY(-1px)}
   .lockCard button:active{transform:scale(.98)}
 
   header{margin-bottom:24px}
   h1{font-size:clamp(24px,4vw,34px);margin:0 0 6px;background:linear-gradient(90deg,#fff,#b7a8ff);-webkit-background-clip:text;background-clip:text;color:transparent}
   .sub{color:var(--muted);font-size:14px}
-  .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;
-    background:rgba(124,92,255,.15);color:#cabfff;border:1px solid rgba(124,92,255,.35);margin-left:8px}
+  .badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11px;font-weight:700;background:rgba(124,92,255,.15);color:#cabfff;border:1px solid rgba(124,92,255,.35);margin-left:8px}
 
-  /* FILTER BAR */
   .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
-  .search{flex:1;min-width:220px;padding:11px 16px;border-radius:10px;border:1px solid var(--border);
-    background:var(--panel);color:var(--text);font-size:14px}
+  .search{flex:1;min-width:220px;padding:11px 16px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:14px}
   .search:focus{outline:2px solid var(--accent);border-color:transparent}
-  .chip{padding:7px 14px;border-radius:20px;cursor:pointer;border:1px solid var(--border);
-    background:var(--panel);color:var(--muted);font-size:13px;font-weight:600;user-select:none;transition:all .15s}
+  .chip{padding:7px 14px;border-radius:20px;cursor:pointer;border:1px solid var(--border);background:var(--panel);color:var(--muted);font-size:13px;font-weight:600;user-select:none;transition:all .15s}
   .chip:hover{color:var(--text);border-color:#353a52}
   .chip.active{background:var(--accent);border-color:transparent;color:#fff;box-shadow:0 0 20px rgba(124,92,255,.4)}
   .chip .c{opacity:.7;font-weight:500;margin-left:6px}
 
-  /* STATS */
   .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
-  .stat{flex:1;min-width:110px;padding:14px 16px;background:var(--panel);border:1px solid var(--border);
-    border-radius:12px}
+  .stat{flex:1;min-width:110px;padding:14px 16px;background:var(--panel);border:1px solid var(--border);border-radius:12px}
   .stat .n{font-size:20px;font-weight:800;display:block;line-height:1.1}
   .stat .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-top:4px}
   .stat.ok .n{color:var(--ok)} .stat.fail .n{color:var(--fail)}
   .stat.savegame .n{color:var(--save)} .stat.game .n{color:var(--game)}
   .stat.proxy .n{color:var(--proxy)} .stat.tool .n{color:var(--tool)}
 
-  /* GRID */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
-  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;
-    position:relative;overflow:hidden;transition:all .2s;cursor:pointer}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;position:relative;overflow:hidden;transition:all .2s;cursor:pointer}
   .card:hover{border-color:#353a52;transform:translateY(-2px);box-shadow:var(--shadow)}
   .card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px}
   .card.mugen::before{background:linear-gradient(90,#7c5cff,#00d4ff)}
@@ -105,16 +90,11 @@
 
   .empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted)}
 
-  /* TOAST */
-  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(120px);
-    background:#151826;border:1px solid var(--border);color:var(--text);padding:12px 22px;border-radius:12px;
-    font-size:13px;font-weight:600;box-shadow:var(--shadow);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:50;max-width:90vw}
+  .toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(120px);background:#151826;border:1px solid var(--border);color:var(--text);padding:12px 22px;border-radius:12px;font-size:13px;font-weight:600;box-shadow:var(--shadow);transition:transform .3s cubic-bezier(.2,.8,.2,1);z-index:50;max-width:90vw}
   .toast.show{transform:translateX(-50%) translateY(0)}
   .toast b{color:var(--accent2)}
 
-  /* SAVE GAME INDICATOR */
-  .save-indicator{position:fixed;top:20px;right:20px;background:var(--panel);border:1px solid var(--accent);
-    color:#cabfff;padding:8px 14px;border-radius:8px;font-size:11px;font-weight:700;z-index:40;transform:translateY(-100px);transition:transform .3s}
+  .save-indicator{position:fixed;top:20px;right:20px;background:var(--panel);border:1px solid var(--accent);color:#cabfff;padding:8px 14px;border-radius:8px;font-size:11px;font-weight:700;z-index:40;transform:translateY(-100px);transition:transform .3s}
   .save-indicator.visible{transform:translateY(0)}
   .save-indicator .dot{display:inline-block;width:7px;height:7px;background:var(--ok);border-radius:50%;margin-right:6px;animation:pulse 2s infinite}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
@@ -126,14 +106,13 @@
 </head>
 <body>
 
-  <!-- Password Gate -->
   <div id="lockOverlay">
     <div class="lockCard">
       <h2>Library Access</h2>
       <p>Enter the portal code to continue</p>
       <div class="err" id="lockErr"></div>
       <input type="password" id="lockInput" placeholder="••••••" autocomplete="off">
-      <button id="lockBtn" onclick="unlock()">Enter</button>
+      <button id="lockBtn">Enter</button>
     </div>
   </div>
 
@@ -143,8 +122,8 @@
   </header>
 
   <div class="filters" id="filters" style="display:none">
-    <input class="search" id="search" placeholder="Search sites, hosts, categories…" oninput="onSearch(this.value)">
-    <div class="chip active" data-cat="all" onclick="setCat("all")">All <span class="c" id="chipAll">0</span></div>
+    <input class="search" id="search" placeholder="Search sites, hosts, categories…">
+    <div class="chip active" data-cat="all">All <span class="c" id="chipAll">0</span></div>
   </div>
 
   <div class="stats" id="stats" style="display:none"></div>
@@ -877,8 +856,10 @@ let entries = ENTRIES.map(e=>({...e,status:"pending",detail:"",time:"",visited:f
 let activeCat="all";
 let query="";
 
-// ---------- Password gate - SIMPLE & DIRECT ----------
-function unlock(){
+console.log("[Library] Script loaded, entries:", ENTRIES.length, "LOCK_CODE:", LOCK_CODE);
+
+// ---------- Password gate - GLOBAL FUNCTION ----------
+window.unlock = function unlock(){
   const val = (input.value || "").trim();
   console.log("[Library] PIN attempt:", val, "match:", val === LOCK_CODE);
   if(val === LOCK_CODE){
@@ -894,18 +875,16 @@ function unlock(){
     showSaveIndicator();
     toast("Welcome to Library!");
   } else {
-    err.textContent = "Incorrect PIN: "" + val + "" (need: 556223)";
+    err.textContent = "Incorrect PIN: " + val + " (need: 556223)";
     err.style.display="block";
     input.value="";
     input.focus();
     setTimeout(()=>{ err.style.display="none"; },2500);
   }
-}
-
-// Enter key on input
-input.onkeydown = function(e){
-  if(e.key === "Enter") unlock();
 };
+
+btn.onclick = window.unlock;
+input.onkeydown = function(e){ if(e.key === "Enter") window.unlock(); };
 
 // ---------- Save-game / state sync ----------
 function saveState(){
@@ -1026,15 +1005,15 @@ function render(){
   grid.appendChild(frag);
 }
 
-function openUrl(u){
+window.openUrl = function openUrl(u){
   if(u.startsWith("javascript:")){eval(u.replace(/^javascript:/,""));}else{window.open(u,"_blank","noopener,noreferrer");}
   const e = entries.find(x=>x.url===u); if(e){e.visited=true; saveState(); showSaveIndicator();}
   toast("Opened <b>"+u+"</b>");
-}
-function testUrl(u){
+};
+window.testUrl = function testUrl(u){
   const r = entries.find(x=>x.url===u);
   if(r) testOne(r);
-}
+};
 function toast(msg){const t=$("toast");t.innerHTML=msg;t.classList.add("show");clearTimeout(window.toastT);window.toastT=setTimeout(()=>t.classList.remove("show"),2200);}
 
 // ---------- Testing ----------
@@ -1054,22 +1033,21 @@ async function testOne(r){
 }
 
 // ---------- Events ----------
-function onSearch(v){query=v;render();saveState();}
-function setCat(c){activeCat=c;render();saveState();}
+$("search").oninput=(e)=>{query=e.target.value;render();saveState();};
 
 document.addEventListener("keydown",(e)=>{
   if(!isUnlocked) return;
   const tag=e.target.tagName; if(tag==="INPUT"||tag==="TEXTAREA") return;
-  if(e.code==="Space"){e.preventDefault(); const pool=entries.filter(e=>activeCat==="all"||e.category===activeCat); if(pool.length){const c=pool[Math.floor(Math.random()*pool.length)]; openUrl(c.url);}}
+  if(e.code==="Space"){e.preventDefault(); const pool=entries.filter(e=>activeCat==="all"||e.category===activeCat); if(pool.length){const c=pool[Math.floor(Math.random()*pool.length)]; window.openUrl(c.url);}}
   else if(e.code==="Slash"){e.preventDefault();$("search").focus();}
   else if(e.code==="KeyS"){saveState(); toast("State saved"); showSaveIndicator();}
   else if(e.code==="KeyL"){loadState(); render(); toast("State loaded");}
 });
 
 // ---------- Init ----------
-console.log("[Library] Script loaded, entries:", ENTRIES.length, "LOCK_CODE:", LOCK_CODE);
 loadState();
 render();
+renderChips();
 console.log("[Library] Initial render complete");
 </script>
 </body>
