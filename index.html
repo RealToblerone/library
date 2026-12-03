@@ -127,14 +127,16 @@ function renderChips(){
 }
 
 function render(){
-  console.log("render() activeCat:",activeCat,"query:",query);
+  console.log("render() activeCat:",activeCat,"query:",query,"entries:",entries.length);
   const filtered=entries.filter(e=>{
     if(activeCat!=="all"&&e.category!==activeCat)return false;
     if(query){const q=query.toLowerCase();if(!(e.label.toLowerCase().includes(q)||e.host.toLowerCase().includes(q)||e.category.includes(q)||(e.desc||"").toLowerCase().includes(q)))return false;}
     return true;
   });
   console.log("filtered:",filtered.length);
-  const grid=$("grid"); grid.innerHTML="";
+  const grid=$("grid");
+  if(!grid){console.error("NO GRID ELEMENT"); return;}
+  grid.innerHTML="";
   const counts={ok:0,fail:0,blocked:0,pending:0,savegame:0,game:0,proxy:0,tool:0};
   for(const e of entries){const cl=classify(e.url);counts[e.status]=(counts[e.status]||0)+1;if(cl.tags.includes("savegame"))counts.savegame++;if(cl.tags.includes("game"))counts.game++;if(cl.tags.includes("proxy"))counts.proxy++;if(cl.tags.includes("tool"))counts.tool++;}
   const statBox=document.createElement("div");statBox.className="stats";
@@ -157,6 +159,7 @@ function render(){
     frag.appendChild(tr);
   });
   grid.appendChild(frag);
+  console.log("render done, grid children:", grid.children.length);
 }
 
 window.testOne = function(u){
