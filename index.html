@@ -50,6 +50,39 @@ header{margin-bottom:24px}h1{font-size:28px;margin:0;background:linear-gradient(
 </style>
 </head>
 <body>
+  <!-- SIMPLE PASSWORD GATE -->
+<div id="gatekeeper" style="position:fixed; inset:0; background:#111; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:99999; font-family:sans-serif;">
+  <h2>Enter Password</h2>
+  <input type="password" id="pass-input" placeholder="Password" style="padding:10px; font-size:16px; border-radius:5px; border:none; margin-bottom:10px;">
+  <button onclick="checkPass()" style="padding:10px 20px; font-size:16px; cursor:pointer; border-radius:5px; border:none; background:#fff; color:#111; font-weight:bold;">Unlock</button>
+  <p id="error-msg" style="color:#ff5555; display:none; margin-top:10px;">Wrong password</p>
+</div>
+
+<script>
+  const PASSWORD = "yourpassword123"; // <-- CHANGE THIS WHENEVER YOU WANT
+
+  // Keeps you logged in for the current browser session
+  if (sessionStorage.getItem("unlocked") === "true") {
+    document.getElementById("gatekeeper").style.display = "none";
+  }
+
+  function checkPass() {
+    const input = document.getElementById("pass-input").value;
+    if (input === PASSWORD) {
+      sessionStorage.setItem("unlocked", "true");
+      document.getElementById("gatekeeper").style.display = "none";
+    } else {
+      document.getElementById("error-msg").style.display = "block";
+    }
+  }
+
+  // Allows pressing "Enter" to submit
+  document.getElementById("pass-input").addEventListener("keypress", function(e) {
+    if (e.key === "Enter") checkPass();
+  });
+</script>
+<!-- END PASSWORD GATE -->
+
 
 <header>
   <h1>Library</h1>
